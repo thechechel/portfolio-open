@@ -16,6 +16,8 @@ A clean, minimal portfolio template for designers and developers — built with 
 
 ## Quick start
 
+Go to the repository page on GitHub, click **Code → Copy URL**, then run:
+
 ```bash
 git clone https://github.com/your-username/your-repo.git
 cd your-repo
@@ -80,6 +82,8 @@ Você já tem uma base funcional. Pode começar apenas mudando as cores no CSS, 
 - **Output estático** — Rápido, SEO-friendly, faz deploy em qualquer lugar
 
 ### Início rápido
+
+Vá até a página do repositório no GitHub, clique em **Code → copiar URL**, e execute:
 
 ```bash
 git clone https://github.com/your-username/your-repo.git
