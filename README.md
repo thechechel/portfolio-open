@@ -3,8 +3,10 @@
 A clean, minimal portfolio template for designers and developers — built with Astro, Keystatic, and Tailwind CSS v4.
 
 > **Para começar:** clique em **Code → Copy URL** aqui no GitHub, abra o VS Code, use **Clone Repository** e cole o link. Ou peça pra sua IA (na IDE ou no terminal) clonar o projeto pra você. Em alguns minutos você tem o projeto rodando localmente.
+> Se preferir, você também pode simplesmente publicar o projeto na Vercel e usá-lo como seu portfolio — sem precisar mexer em nada além do conteúdo.
 >
 > **To get started:** click **Code → Copy URL** here on GitHub, open VS Code, use **Clone Repository**, and paste the link. Or ask your AI (in the IDE or terminal) to clone the project for you. You'll have the project running locally in minutes.
+> If you prefer, you can also just deploy it to Vercel and use it as your own portfolio — no code changes needed, just update the content.
 
 ![Preview](public/preview.png)
 
