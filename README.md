@@ -6,7 +6,7 @@ A clean, minimal portfolio template for designers and developers — built with 
 >
 > **To get started:** click **Code → Copy URL** here on GitHub, open VS Code, use **Clone Repository**, and paste the link. You'll have the project running locally in minutes.
 
-> **Add a screenshot here:** Run `npm run dev`, open `localhost:4321`, take a screenshot, save as `public/preview.png`, and replace this line with `![Preview](public/preview.png)`
+![Preview](public/preview.png)
 
 ---
 
