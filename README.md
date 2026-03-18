@@ -2,6 +2,10 @@
 
 A clean, minimal portfolio template for designers and developers — built with Astro, Keystatic, and Tailwind CSS v4.
 
+> **Para começar:** clique em **Code → Copy URL** aqui no GitHub, abra o VS Code, use **Clone Repository** e cole o link. Em alguns minutos você tem o projeto rodando localmente.
+>
+> **To get started:** click **Code → Copy URL** here on GitHub, open VS Code, use **Clone Repository**, and paste the link. You'll have the project running locally in minutes.
+
 > **Add a screenshot here:** Run `npm run dev`, open `localhost:4321`, take a screenshot, save as `public/preview.png`, and replace this line with `![Preview](public/preview.png)`
 
 ---
