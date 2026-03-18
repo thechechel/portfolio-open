@@ -1,0 +1,74 @@
+{
+  "primitive": {
+    "radius-xs": {
+      "$type": "dimension",
+      "$value": "4",
+      "$description": "0.25rem",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:3:1",
+        "com.figma.scopes": ["CORNER_RADIUS"],
+        "com.figma.isOverride": true
+      }
+    },
+    "radius-sm": {
+      "$type": "dimension",
+      "$value": "6",
+      "$description": "0.375rem",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:3:2",
+        "com.figma.scopes": ["CORNER_RADIUS"],
+        "com.figma.isOverride": true
+      }
+    },
+    "radius-md": {
+      "$type": "dimension",
+      "$value": "8",
+      "$description": "0.5rem",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:3:3",
+        "com.figma.scopes": ["CORNER_RADIUS"],
+        "com.figma.isOverride": true
+      }
+    },
+    "radius-lg": {
+      "$type": "dimension",
+      "$value": "12",
+      "$description": "0.75rem",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:3:4",
+        "com.figma.scopes": ["CORNER_RADIUS"],
+        "com.figma.isOverride": true
+      }
+    },
+    "radius-xl": {
+      "$type": "dimension",
+      "$value": "16",
+      "$description": "1rem",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:3:5",
+        "com.figma.scopes": ["CORNER_RADIUS"],
+        "com.figma.isOverride": true
+      }
+    },
+    "radius-2xl": {
+      "$type": "dimension",
+      "$value": "20",
+      "$description": "1.25rem",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:3:6",
+        "com.figma.scopes": ["CORNER_RADIUS"],
+        "com.figma.isOverride": true
+      }
+    },
+    "radius-full": {
+      "$type": "dimension",
+      "$value": "9999",
+      "$description": "9999px",
+      "$extensions": {
+        "com.figma.variableId": "VariableID:3:7",
+        "com.figma.scopes": ["CORNER_RADIUS"],
+        "com.figma.isOverride": true
+      }
+    }
+  }
+}

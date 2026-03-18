@@ -1,0 +1,105 @@
+---
+/**
+ * Button — Design System primitive
+ *
+ * Variants:  primary | secondary | ghost
+ * Content:   text-only · icon-only · icon + text
+ *
+ * Usage examples
+ * ──────────────
+ * Text only
+ *   <Button variant="primary" type="submit">Acessar projeto</Button>
+ *
+ * Icon + text (icon via named slot)
+ *   <Button variant="ghost" href="/">
+ *     <svg slot="icon" .../>
+ *     Back
+ *   </Button>
+ *
+ * Icon only (requires aria-label for a11y)
+ *   <Button variant="ghost" href="mailto:..." aria-label="E-mail">
+ *     <svg slot="icon" .../>
+ *   </Button>
+ *
+ * Size (fixed, medium)
+ *   height 32px · text 14px / leading-5 · icons 20px
+ */
+
+interface Props {
+  /** Visual style */
+  variant?: 'primary' | 'secondary' | 'ghost'
+  /** Renders as <a> when provided */
+  href?: string
+  type?: 'button' | 'submit' | 'reset'
+  disabled?: boolean
+  class?: string
+  [key: string]: unknown
+}
+
+const {
+  variant = 'secondary',
+  href,
+  type = 'button',
+  disabled = false,
+  class: className,
+  ...attrs
+} = Astro.props
+
+const hasIcon = Astro.slots.has('icon')
+const hasText = Astro.slots.has('default')
+const iconOnly = hasIcon && !hasText
+const isGhost = variant === 'ghost'
+
+const variantClasses: Record<string, string> = {
+  primary:
+    'bg-fg-neutral text-fg-inverse hover:opacity-85 active:opacity-70',
+  secondary:
+    'bg-surface-neutral border border-edge-neutral text-fg-neutral hover:bg-surface-neutral-hovered active:bg-surface-neutral-pressed',
+  ghost:
+    'bg-transparent text-fg-neutral-subtle hover:bg-surface-neutral-hovered hover:text-fg-neutral active:bg-surface-neutral-pressed',
+}
+
+// Ghost com texto: sem padding default, expande no hover
+const paddingClass = iconOnly
+  ? 'w-8 px-0'
+  : isGhost
+    ? hasIcon && hasText
+      ? 'pl-0 pr-0 hover:pl-2 hover:pr-3'
+      : 'px-0 hover:px-3'
+    : hasIcon && hasText
+      ? 'pl-2 pr-3'
+      : 'px-3'
+
+const transitionClass = isGhost
+  ? 'transition-[padding,background-color,color] duration-150'
+  : 'transition-colors'
+
+const Tag = href ? 'a' : 'button'
+---
+
+<Tag
+  class:list={[
+    'inline-flex items-center justify-center gap-1.5',
+    'h-8 rounded-md',
+    'text-sm leading-5 font-medium',
+    transitionClass,
+    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-edge-focused',
+    'select-none cursor-pointer',
+    paddingClass,
+    disabled && 'opacity-40 pointer-events-none',
+    variantClasses[variant],
+    className,
+  ]}
+  href={href}
+  type={!href ? type : undefined}
+  disabled={!href && disabled ? true : undefined}
+  aria-disabled={href && disabled ? 'true' : undefined}
+  {...attrs}
+>
+  {hasIcon && (
+    <span class="shrink-0 [&>svg]:h-5 [&>svg]:w-5 [&>svg]:shrink-0">
+      <slot name="icon" />
+    </span>
+  )}
+  {hasText && <slot />}
+</Tag>

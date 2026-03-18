@@ -1,0 +1,83 @@
+---
+/**
+ * ProjectCard — card de projeto para a listagem da home
+ */
+
+interface Props {
+  slug: string
+  title: string
+  featuredImage?: string | null
+  isProtected?: boolean
+  passwordHash?: string
+}
+
+const { slug, title, featuredImage, isProtected = false, passwordHash = '' } = Astro.props
+const href = `/projetos/${slug}`
+---
+
+<li>
+  <div
+    class="group rounded-xl bg-surface-neutral p-6"
+    data-protected={isProtected ? 'true' : undefined}
+    data-slug={isProtected ? slug : undefined}
+    data-password-hash={isProtected ? passwordHash : undefined}
+    data-href={href}
+  >
+    <!-- Imagem -->
+    <div class="relative">
+      {featuredImage ? (
+        <div class="h-[272px] w-full overflow-hidden rounded-md">
+          <img
+            src={featuredImage}
+            alt={title}
+            class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
+        </div>
+      ) : (
+        <div class="h-[272px] w-full rounded-md bg-surface-neutral-pressed bg-[length:24px_24px] bg-[image:linear-gradient(45deg,var(--ds-edge-neutral-subtle)_25%,transparent_25%),linear-gradient(-45deg,var(--ds-edge-neutral-subtle)_25%,transparent_25%),linear-gradient(45deg,transparent_75%,var(--ds-edge-neutral-subtle)_75%),linear-gradient(-45deg,transparent_75%,var(--ds-edge-neutral-subtle)_75%)] bg-[position:0_0,0_12px,12px_-12px,-12px_0px]" />
+      )}
+
+      {isProtected && (
+        <div data-protection-badge class="absolute top-3 right-3 flex items-center gap-1.5 rounded-full bg-surface-neutral px-2.5 py-1 text-xs font-medium text-fg-neutral-subtle shadow-sm">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+            <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+          </svg>
+          Protegido
+        </div>
+      )}
+    </div>
+
+    <!-- Título -->
+    <h3 class="py-4 text-lg leading-6 text-fg-neutral">{title}</h3>
+
+    <!-- CTAs — mobile: sempre visíveis / desktop: animados no hover -->
+    <div class="grid grid-rows-[1fr] lg:grid-rows-[0fr] lg:transition-[grid-template-rows] lg:duration-300 lg:ease-out lg:group-hover:grid-rows-[1fr]">
+      <div class="overflow-hidden">
+        <div class="flex items-center gap-2 lg:opacity-0 lg:transition-opacity lg:duration-200 lg:delay-100 lg:group-hover:opacity-100">
+          <a
+            href={href}
+            data-action="view-project"
+            class="inline-flex h-8 cursor-pointer items-center rounded-md bg-surface-neutral-bold px-3 text-sm font-medium text-fg-inverse"
+          >
+            Ver projeto
+          </a>
+
+          {isProtected && (
+            <button
+              type="button"
+              data-action="request-password"
+              class="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-md border border-edge-neutral bg-surface-neutral px-3 text-sm font-medium text-fg-neutral hover:bg-surface-neutral-hovered transition-colors"
+            >
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+              </svg>
+              Pedir senha
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  </div>
+</li>

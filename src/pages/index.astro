@@ -1,0 +1,506 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { getCollection, render } from 'astro:content';
+import { sortByDate } from '../utils/sort';
+import { WorkHistory } from '../components/WorkHistory';
+import ProjectCard from '../components/ProjectCard.astro';
+
+const projects = await getCollection('projects');
+const sortedProjects = sortByDate(projects, 'publishedAt');
+
+// Computar hashes SHA-256 dos projetos protegidos em build time
+const projectHashes = new Map<string, string>();
+for (const project of sortedProjects) {
+  const password = project.data.password;
+  if (password) {
+    const slug = project.id.replace(/\/index$/, '') || project.id;
+    const encoder = new TextEncoder();
+    const data = encoder.encode(password);
+    const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    projectHashes.set(slug, hashArray.map((b) => b.toString(16).padStart(2, '0')).join(''));
+  }
+}
+
+let profileData = null;
+try {
+  const profileEntries = await getCollection('profile');
+  const profileEntry = profileEntries[0];
+  if (profileEntry) {
+    const { Content } = await render(profileEntry);
+    profileData = {
+      ...profileEntry.data,
+      Content,
+    };
+  }
+} catch {
+  // Profile not yet created in Keystatic
+}
+
+const waMessage = encodeURIComponent('Olá! Vi seu portfólio e gostaria de solicitar a senha de acesso a um dos seus projetos.');
+const whatsappUrl = profileData?.whatsapp
+  ? `https://wa.me/${profileData.whatsapp.replace(/\D/g, '')}?text=${waMessage}`
+  : null;
+const linkedinUrl = profileData?.linkedin
+  ? (profileData.linkedin.startsWith('http') ? profileData.linkedin : `https://${profileData.linkedin}`)
+  : null;
+---
+
+<Layout title="Portfólio" description="Meu portfólio profissional e projetos">
+  <main class="min-h-screen w-full bg-surface-neutral-subtle">
+    <div class="flex h-full w-full max-w-[900px] flex-col gap-4 justify-center items-start overflow-hidden p-6 lg:flex-row lg:gap-4 lg:py-6">
+      <!-- Coluna esquerda: Perfil + Work history -->
+      <aside class="flex min-h-0 flex-1 flex-col gap-4 lg:fixed lg:top-[76px] lg:left-[max(1.5rem,calc((100vw-900px)/2+1.5rem))] lg:z-10 lg:h-[calc(100vh-100px)] lg:w-[320px] lg:min-w-[320px] lg:flex-initial">
+        {profileData ? (
+          <>
+            <!-- Profile card -->
+            <div class="shrink-0 rounded-xl bg-surface-neutral p-6">
+              <div class="flex items-center gap-4">
+                {profileData.avatar && (
+                  <img
+                    src={profileData.avatar}
+                    alt={profileData.name}
+                    class="h-12 w-12 rounded-full object-cover"
+                  />
+                )}
+                <div>
+                  <h1 class="text-2xl font-medium leading-8 text-fg-neutral">
+                    {profileData.name}
+                  </h1>
+                  {profileData.title && (
+                    <p class="text-base text-fg-neutral">{profileData.title}</p>
+                  )}
+                </div>
+              </div>
+              <div class="mt-4 text-sm leading-5 text-fg-neutral-subtle">
+                <profileData.Content />
+              </div>
+            </div>
+
+            <!-- Contact section -->
+            <div class="flex shrink-0 items-center rounded-xl bg-surface-neutral p-6">
+              <div class="flex flex-1 items-center gap-5">
+                {profileData.github && (
+                  <span class="group relative inline-block">
+                    <a
+                      href={profileData.github.startsWith('http') ? profileData.github : `https://${profileData.github}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-icon-neutral-subtle transition-colors hover:text-icon-neutral"
+                      aria-label="GitHub"
+                    >
+                      <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 17 17">
+                        <path d="M0 8.17861C0 7.06409 0.218971 6.0042 0.656914 4.99895C1.52185 2.96659 2.97254 1.51881 5.00897 0.6556C6.01624 0.218533 7.07825 0 8.195 0C9.31175 0 10.3738 0.218533 11.381 0.6556C13.3956 1.50788 14.8463 2.95566 15.7331 4.99895C16.171 6.03698 16.39 7.09687 16.39 8.17861C16.39 9.26035 16.171 10.3202 15.7331 11.3583C14.8463 13.4125 13.3956 14.8712 11.381 15.7344C10.3738 16.1715 9.31175 16.39 8.195 16.39C7.07825 16.39 6.01624 16.1715 5.00897 15.7344C2.97254 14.8603 1.52185 13.4016 0.656914 11.3583C0.218971 10.353 0 9.29313 0 8.17861ZM1.28098 8.17861C1.28098 9.71927 1.74082 11.096 2.6605 12.3089C3.56923 13.4999 4.75715 14.3467 6.22426 14.8493V13.5381C6.22426 12.8825 6.44323 12.4072 6.88117 12.1122C6.6622 12.1013 6.40491 12.063 6.1093 11.9975C5.55092 11.8991 5.07466 11.7243 4.68051 11.473C3.68419 10.872 3.18603 9.78483 3.18603 8.21139C3.18603 7.39189 3.45975 6.69258 4.00717 6.11347C3.75536 5.4688 3.78273 4.76949 4.08929 4.01555H4.41775C4.52723 4.01555 4.66409 4.04287 4.82832 4.0975C5.25531 4.22862 5.73157 4.46901 6.2571 4.81866C6.92497 4.64383 7.58188 4.55642 8.22785 4.55642C8.87381 4.55642 9.5362 4.64383 10.215 4.81866C10.642 4.53457 11.0416 4.31603 11.4139 4.16306C11.7642 4.03194 12.016 3.97731 12.1693 3.99916L12.3664 4.01555C12.662 4.76949 12.6894 5.4688 12.4485 6.11347C12.9959 6.69258 13.2697 7.39189 13.2697 8.21139C13.2697 9.43518 12.9686 10.3585 12.3664 10.9813C12.0379 11.331 11.6055 11.6041 11.069 11.8008C10.6201 11.9647 10.1219 12.0685 9.57452 12.1122C10.0234 12.4291 10.2479 12.9044 10.2479 13.5381V14.8493C11.6602 14.3467 12.8262 13.489 13.7459 12.2761C14.6437 11.0742 15.0926 9.70834 15.0926 8.17861C15.0926 7.24984 14.9119 6.35386 14.5506 5.49065C14.2003 4.66022 13.7076 3.92814 13.0726 3.29439C12.4595 2.6825 11.7259 2.19626 10.8719 1.83568C9.99604 1.46417 9.10373 1.27842 8.195 1.27842C7.29722 1.27842 6.39944 1.46417 5.50165 1.83568C4.68051 2.18533 3.94696 2.67157 3.30099 3.29439C2.68787 3.92814 2.19519 4.66022 1.82294 5.49065C1.46163 6.35386 1.28098 7.24984 1.28098 8.17861Z"/>
+                      </svg>
+                    </a>
+                    <span class="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-surface-neutral-bold px-2 py-1 text-xs text-fg-inverse opacity-0 transition-opacity group-hover:opacity-100">GitHub</span>
+                  </span>
+                )}
+                {profileData.linkedin && (
+                  <span class="group relative inline-block">
+                    <a
+                      href={profileData.linkedin.startsWith('http') ? profileData.linkedin : `https://${profileData.linkedin}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-icon-neutral-subtle transition-colors hover:text-icon-neutral"
+                      aria-label="LinkedIn"
+                    >
+                      <svg class="h-5 w-5 -translate-y-px" fill="currentColor" viewBox="0 0 16 16">
+                        <path d="M1.81412 0C0.720815 0 0 0.746706 0 1.73342C0 2.69347 0.693732 3.46601 1.76037 3.46601C2.90701 3.46601 3.62699 2.69347 3.60032 1.73342C3.60032 0.746706 2.90742 0 1.81412 0ZM12.053 4.58691C10.2131 4.58691 9.09351 5.65321 8.64019 6.39992H8.58728L8.42686 4.82692H5.46736C5.49402 5.8403 5.54694 7.0137 5.54694 8.40044V16H8.95977V9.573C8.95977 9.25298 8.98643 8.93338 9.06643 8.69337C9.33309 8.05334 9.89349 7.38622 10.8268 7.38622C12.0801 7.38622 12.5601 8.37335 12.5601 9.81343V16H16V9.41382C16 6.10699 14.293 4.58691 12.053 4.58691ZM0.0808309 4.82692V16H3.49366V4.82692H0.0808309Z"/>
+                      </svg>
+                    </a>
+                    <span class="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-surface-neutral-bold px-2 py-1 text-xs text-fg-inverse opacity-0 transition-opacity group-hover:opacity-100">LinkedIn</span>
+                  </span>
+                )}
+                {profileData.whatsapp && (
+                  <span class="group relative inline-block">
+                    <a
+                      href={`https://wa.me/${profileData.whatsapp.replace(/\D/g, '')}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      class="text-icon-neutral-subtle transition-colors hover:text-icon-neutral"
+                      aria-label="WhatsApp"
+                    >
+                      <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 17 17">
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M5.8291 4.27344H5.83105C5.84066 4.27395 5.85141 4.27447 5.86914 4.27441C5.88531 4.27437 5.90682 4.27408 5.92969 4.27539C5.97718 4.27814 6.03609 4.28713 6.09863 4.31641C6.1944 4.36135 6.27659 4.44288 6.34863 4.56934L6.41797 4.71191L6.76855 5.55957C6.89709 5.87049 7.00488 6.13036 7.02637 6.17285C7.0869 6.29256 7.14287 6.46583 7.04395 6.66309L7.04297 6.66406C6.99581 6.7575 6.96025 6.83971 6.89648 6.93164L6.82227 7.02734C6.73313 7.13106 6.61018 7.28942 6.51465 7.38379L6.51367 7.38281C6.46019 7.43608 6.43732 7.46457 6.42773 7.49023C6.42439 7.49923 6.42324 7.50821 6.4248 7.52051C6.42653 7.53406 6.4325 7.55753 6.45312 7.59277L6.58887 7.81152C6.77302 8.09468 7.09905 8.54547 7.52832 8.92676C8.26641 9.58173 8.87692 9.77724 9.09375 9.88574C9.1827 9.92986 9.22831 9.93533 9.25098 9.93262C9.2669 9.9307 9.29162 9.92252 9.33398 9.87402L9.64062 9.51465C9.76448 9.36505 9.88874 9.20794 9.95117 9.11426C10.035 8.98935 10.1386 8.91099 10.2715 8.89551C10.3871 8.88212 10.5012 8.92183 10.5879 8.95312L10.8613 9.07324C10.9848 9.13041 11.1322 9.2003 11.2764 9.26953C11.5677 9.4095 11.8612 9.55375 11.9629 9.60449C12.0536 9.64962 12.1497 9.69282 12.2168 9.72949C12.2839 9.76618 12.3618 9.81653 12.4102 9.89648C12.4438 9.95198 12.4553 10.0261 12.46 10.084C12.4653 10.1508 12.4648 10.2321 12.457 10.3223C12.4413 10.5031 12.3963 10.7313 12.3086 10.9756C12.2069 11.2588 11.9279 11.5045 11.6533 11.6797C11.3749 11.8573 11.059 11.9887 10.8379 12.0215C10.4822 12.0748 10.0213 12.0989 9.5127 11.9375C9.22076 11.846 8.84459 11.7224 8.36328 11.5156C6.32138 10.6383 4.99187 8.5978 4.89844 8.47363L4.89746 8.47266C4.84657 8.40456 4.63657 8.12665 4.43945 7.74023C4.24358 7.35616 4.05273 6.85049 4.05273 6.32715C4.05286 5.28504 4.60914 4.76511 4.79199 4.56641L4.875 4.48535C5.07333 4.31428 5.29258 4.2666 5.44043 4.2666C5.57415 4.2666 5.70957 4.26795 5.8291 4.27344ZM12.0449 11.1221C12.0524 11.1119 12.0613 11.103 12.0684 11.0928L12.0723 11.0869C12.064 11.0991 12.0539 11.11 12.0449 11.1221ZM9.1582 10.082C9.16272 10.0832 9.16745 10.083 9.17188 10.084C9.14744 10.0787 9.12127 10.0723 9.09375 10.0615L9.1582 10.082ZM7.96484 9.4707C7.9878 9.48635 8.01169 9.49984 8.03418 9.51465C8.00137 9.49306 7.96738 9.47164 7.93359 9.44824L7.96484 9.4707Z"/>
+                        <path fill-rule="evenodd" clip-rule="evenodd" d="M8.66016 0.00878906C9.592 0.0522913 10.5104 0.256921 11.374 0.613281C12.3607 1.02045 13.2569 1.61784 14.0098 2.37207C14.7666 3.12207 15.3661 4.01378 15.7744 4.99609C16.1827 5.97837 16.391 7.03169 16.3877 8.09473C16.3854 12.5555 12.7384 16.1826 8.26074 16.1826H8.25781C6.9223 16.1825 5.60787 15.854 4.43066 15.2275L0.267578 16.3154L0 16.3848L1.18652 12.0723C0.497082 10.8603 0.134766 9.49043 0.134766 8.08789C0.136929 3.62776 3.78241 0.000145731 8.26074 0L8.66016 0.00878906ZM8.26367 1.65918C4.8106 1.65919 1.98246 4.36724 1.80859 7.75879L1.7998 8.08887C1.79781 9.29888 2.14049 10.4849 2.78711 11.5098L2.94434 11.7598L2.98242 11.8193L2.96387 11.8877L2.36816 14.0518L4.60645 13.4678L4.6709 13.4502L4.72754 13.4844L4.96973 13.627C5.96528 14.2138 7.10158 14.5235 8.25879 14.5234H8.26074C11.8224 14.5234 14.7207 11.6381 14.7227 8.09375L14.7158 7.77734C14.6815 7.04047 14.5193 6.31402 14.2354 5.63086C13.9515 4.94786 13.5504 4.32011 13.0518 3.77441L12.832 3.54492C11.6121 2.32951 9.9898 1.65918 8.26367 1.65918ZM1.65625 8.55273C1.66021 8.60978 1.66447 8.66678 1.66992 8.72363C1.65712 8.59002 1.64812 8.45587 1.64355 8.32129L1.65625 8.55273ZM2.44141 4.95117L2.29492 5.23438C2.35217 5.11637 2.41356 5.00071 2.47754 4.88672C2.46549 4.90819 2.45322 4.92955 2.44141 4.95117ZM2.95801 4.14941C2.94991 4.16018 2.94163 4.17082 2.93359 4.18164C3.00495 4.08553 3.07889 3.99144 3.15527 3.89941C3.08766 3.98089 3.02169 4.06473 2.95801 4.14941ZM7.92383 1.50781C7.88693 1.50968 7.85021 1.51315 7.81348 1.51562C7.86832 1.51193 7.92331 1.50821 7.97852 1.50586C7.96027 1.5066 7.94203 1.50689 7.92383 1.50781Z"/>
+                      </svg>
+                    </a>
+                    <span class="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-surface-neutral-bold px-2 py-1 text-xs text-fg-inverse opacity-0 transition-opacity group-hover:opacity-100">WhatsApp</span>
+                  </span>
+                )}
+              </div>
+              {profileData.resumeUrl && (
+                <span class="group relative inline-block">
+                  <a
+                    href={profileData.resumeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-icon-neutral-subtle transition-colors hover:text-icon-neutral"
+                    aria-label="Baixar currículo"
+                  >
+                    <svg class="h-5 w-5" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M8 12L3 7L4.4 5.55L7 8.15V0H9V8.15L11.6 5.55L13 7L8 12ZM2 16C1.45 16 0.979167 15.8042 0.5875 15.4125C0.195833 15.0208 0 14.55 0 14V11H2V14H14V11H16V14C16 14.55 15.8042 15.0208 15.4125 15.4125C15.0208 15.8042 14.55 16 14 16H2Z"/>
+                    </svg>
+                  </a>
+                  <span class="pointer-events-none absolute -top-8 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-md bg-surface-neutral-bold px-2 py-1 text-xs text-fg-inverse opacity-0 transition-opacity group-hover:opacity-100">Baixar currículo</span>
+                </span>
+              )}
+            </div>
+
+            <!-- Work history -->
+            {profileData.workHistory && profileData.workHistory.length > 0 && (
+              <div class="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <WorkHistory client:load jobs={profileData.workHistory} />
+              </div>
+            )}
+          </>
+        ) : (
+          <div class="rounded-xl border border-dashed border-edge-neutral p-8 text-center">
+            <p class="text-fg-neutral-subtlest">
+              Configure seu perfil em{' '}
+              <a href="/keystatic" class="text-fg-link hover:underline">
+                /keystatic
+              </a>
+            </p>
+          </div>
+        )}
+      </aside>
+
+      <!-- Coluna direita: Projetos -->
+      <section class="min-h-0 flex-1 overflow-y-auto lg:max-w-2xl lg:ml-[344px] lg:self-stretch">
+        {sortedProjects.length > 0 ? (
+          <ul class="grid w-full grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-1">
+            {sortedProjects.map((project) => {
+              const slug = project.id.replace(/\/index$/, '') || project.id;
+              const isProtected = !!project.data.password;
+              const hash = projectHashes.get(slug) ?? '';
+              return (
+                <ProjectCard
+                  slug={slug}
+                  title={project.data.title}
+                  featuredImage={project.data.featuredImage}
+                  isProtected={isProtected}
+                  passwordHash={hash}
+                />
+              );
+            })}
+          </ul>
+        ) : (
+          <div class="rounded-xl border border-dashed border-edge-neutral bg-surface-neutral p-12 text-center">
+            <p class="text-fg-neutral-subtlest">
+              Nenhum projeto ainda. Adicione em{' '}
+              <a href="/keystatic" class="text-fg-link hover:underline">
+                /keystatic
+              </a>
+            </p>
+          </div>
+        )}
+      </section>
+    </div>
+  </main>
+  <!-- Modal de senha para projetos protegidos -->
+  <div
+    id="password-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="mx-6 w-full max-w-sm rounded-xl bg-surface-neutral p-8 shadow-xl">
+      <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-surface-neutral-subtle">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-fg-neutral-subtle">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h2 class="text-base font-bold text-fg-neutral">Conteúdo protegido</h2>
+      <p class="mt-2 text-sm leading-5 text-fg-neutral-subtle">
+        Este projeto contém informações confidenciais. Digite a senha para acessar.
+      </p>
+      <form id="modal-password-form" class="mt-6 flex flex-col gap-3">
+        <input
+          id="modal-password-input"
+          type="password"
+          placeholder="Digite a senha"
+          autocomplete="current-password"
+          class="w-full rounded-lg border border-edge-neutral bg-surface-neutral-subtle px-4 py-2.5 text-sm text-fg-neutral placeholder:text-fg-neutral-subtlest focus:border-edge-focused focus:outline-none"
+        />
+        <button
+          type="submit"
+          class="w-full cursor-pointer rounded-lg bg-fg-neutral px-4 py-2.5 text-sm font-medium text-fg-inverse transition-opacity hover:opacity-80"
+        >
+          Acessar projeto
+        </button>
+        <p id="modal-password-error" class="hidden text-sm text-fg-danger">
+          Senha incorreta. Tente novamente.
+        </p>
+      </form>
+      <div class="mt-4 flex items-center justify-between">
+        <button
+          id="modal-request"
+          type="button"
+          class="cursor-pointer text-sm text-fg-neutral-subtle hover:text-fg-neutral"
+        >
+          Não tem a senha?
+        </button>
+        <button
+          id="modal-close"
+          class="cursor-pointer text-sm text-fg-neutral-subtle hover:text-fg-neutral"
+        >
+          Cancelar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal de solicitação de senha -->
+  <div
+    id="request-modal"
+    class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="mx-6 w-full max-w-sm rounded-xl bg-surface-neutral p-8 shadow-xl">
+      <div class="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-surface-neutral-subtle">
+        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-fg-neutral-subtle">
+          <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <h2 class="text-base font-bold text-fg-neutral">Solicitar acesso</h2>
+      <p class="mt-2 text-sm leading-5 text-fg-neutral-subtle">
+        Este projeto é protegido. Entre em contato para solicitar a senha de acesso.
+      </p>
+      <div class="mt-6 flex flex-col gap-3">
+        {whatsappUrl && (
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-fg-neutral px-4 py-2.5 text-sm font-medium text-fg-inverse transition-opacity hover:opacity-80"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 17 17">
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M5.8291 4.27344H5.83105C5.84066 4.27395 5.85141 4.27447 5.86914 4.27441C5.88531 4.27437 5.90682 4.27408 5.92969 4.27539C5.97718 4.27814 6.03609 4.28713 6.09863 4.31641C6.1944 4.36135 6.27659 4.44288 6.34863 4.56934L6.41797 4.71191L6.76855 5.55957C6.89709 5.87049 7.00488 6.13036 7.02637 6.17285C7.0869 6.29256 7.14287 6.46583 7.04395 6.66309L7.04297 6.66406C6.99581 6.7575 6.96025 6.83971 6.89648 6.93164L6.82227 7.02734C6.73313 7.13106 6.61018 7.28942 6.51465 7.38379L6.51367 7.38281C6.46019 7.43608 6.43732 7.46457 6.42773 7.49023C6.42439 7.49923 6.42324 7.50821 6.4248 7.52051C6.42653 7.53406 6.4325 7.55753 6.45312 7.59277L6.58887 7.81152C6.77302 8.09468 7.09905 8.54547 7.52832 8.92676C8.26641 9.58173 8.87692 9.77724 9.09375 9.88574C9.1827 9.92986 9.22831 9.93533 9.25098 9.93262C9.2669 9.9307 9.29162 9.92252 9.33398 9.87402L9.64062 9.51465C9.76448 9.36505 9.88874 9.20794 9.95117 9.11426C10.035 8.98935 10.1386 8.91099 10.2715 8.89551C10.3871 8.88212 10.5012 8.92183 10.5879 8.95312L10.8613 9.07324C10.9848 9.13041 11.1322 9.2003 11.2764 9.26953C11.5677 9.4095 11.8612 9.55375 11.9629 9.60449C12.0536 9.64962 12.1497 9.69282 12.2168 9.72949C12.2839 9.76618 12.3618 9.81653 12.4102 9.89648C12.4438 9.95198 12.4553 10.0261 12.46 10.084C12.4653 10.1508 12.4648 10.2321 12.457 10.3223C12.4413 10.5031 12.3963 10.7313 12.3086 10.9756C12.2069 11.2588 11.9279 11.5045 11.6533 11.6797C11.3749 11.8573 11.059 11.9887 10.8379 12.0215C10.4822 12.0748 10.0213 12.0989 9.5127 11.9375C9.22076 11.846 8.84459 11.7224 8.36328 11.5156C6.32138 10.6383 4.99187 8.5978 4.89844 8.47363L4.89746 8.47266C4.84657 8.40456 4.63657 8.12665 4.43945 7.74023C4.24358 7.35616 4.05273 6.85049 4.05273 6.32715C4.05286 5.28504 4.60914 4.76511 4.79199 4.56641L4.875 4.48535C5.07333 4.31428 5.29258 4.2666 5.44043 4.2666C5.57415 4.2666 5.70957 4.26795 5.8291 4.27344ZM12.0449 11.1221C12.0524 11.1119 12.0613 11.103 12.0684 11.0928L12.0723 11.0869C12.064 11.0991 12.0539 11.11 12.0449 11.1221ZM9.1582 10.082C9.16272 10.0832 9.16745 10.083 9.17188 10.084C9.14744 10.0787 9.12127 10.0723 9.09375 10.0615L9.1582 10.082ZM7.96484 9.4707C7.9878 9.48635 8.01169 9.49984 8.03418 9.51465C8.00137 9.49306 7.96738 9.47164 7.93359 9.44824L7.96484 9.4707Z"/>
+              <path fill-rule="evenodd" clip-rule="evenodd" d="M8.66016 0.00878906C9.592 0.0522913 10.5104 0.256921 11.374 0.613281C12.3607 1.02045 13.2569 1.61784 14.0098 2.37207C14.7666 3.12207 15.3661 4.01378 15.7744 4.99609C16.1827 5.97837 16.391 7.03169 16.3877 8.09473C16.3854 12.5555 12.7384 16.1826 8.26074 16.1826H8.25781C6.9223 16.1825 5.60787 15.854 4.43066 15.2275L0.267578 16.3154L0 16.3848L1.18652 12.0723C0.497082 10.8603 0.134766 9.49043 0.134766 8.08789C0.136929 3.62776 3.78241 0.000145731 8.26074 0L8.66016 0.00878906ZM8.26367 1.65918C4.8106 1.65919 1.98246 4.36724 1.80859 7.75879L1.7998 8.08887C1.79781 9.29888 2.14049 10.4849 2.78711 11.5098L2.94434 11.7598L2.98242 11.8193L2.96387 11.8877L2.36816 14.0518L4.60645 13.4678L4.6709 13.4502L4.72754 13.4844L4.96973 13.627C5.96528 14.2138 7.10158 14.5235 8.25879 14.5234H8.26074C11.8224 14.5234 14.7207 11.6381 14.7227 8.09375L14.7158 7.77734C14.6815 7.04047 14.5193 6.31402 14.2354 5.63086C13.9515 4.94786 13.5504 4.32011 13.0518 3.77441L12.832 3.54492C11.6121 2.32951 9.9898 1.65918 8.26367 1.65918ZM1.65625 8.55273C1.66021 8.60978 1.66447 8.66678 1.66992 8.72363C1.65712 8.59002 1.64812 8.45587 1.64355 8.32129L1.65625 8.55273ZM2.44141 4.95117L2.29492 5.23438C2.35217 5.11637 2.41356 5.00071 2.47754 4.88672C2.46549 4.90819 2.45322 4.92955 2.44141 4.95117ZM2.95801 4.14941C2.94991 4.16018 2.94163 4.17082 2.93359 4.18164C3.00495 4.08553 3.07889 3.99144 3.15527 3.89941C3.08766 3.98089 3.02169 4.06473 2.95801 4.14941ZM7.92383 1.50781C7.88693 1.50968 7.85021 1.51315 7.81348 1.51562C7.86832 1.51193 7.92331 1.50821 7.97852 1.50586C7.96027 1.5066 7.94203 1.50689 7.92383 1.50781Z"/>
+            </svg>
+            Solicitar via WhatsApp
+          </a>
+        )}
+        {linkedinUrl && (
+          <a
+            href={linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg border border-edge-neutral bg-surface-neutral px-4 py-2.5 text-sm font-medium text-fg-neutral transition-colors hover:bg-surface-neutral-hovered"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M1.81412 0C0.720815 0 0 0.746706 0 1.73342C0 2.69347 0.693732 3.46601 1.76037 3.46601C2.90701 3.46601 3.62699 2.69347 3.60032 1.73342C3.60032 0.746706 2.90742 0 1.81412 0ZM12.053 4.58691C10.2131 4.58691 9.09351 5.65321 8.64019 6.39992H8.58728L8.42686 4.82692H5.46736C5.49402 5.8403 5.54694 7.0137 5.54694 8.40044V16H8.95977V9.573C8.95977 9.25298 8.98643 8.93338 9.06643 8.69337C9.33309 8.05334 9.89349 7.38622 10.8268 7.38622C12.0801 7.38622 12.5601 8.37335 12.5601 9.81343V16H16V9.41382C16 6.10699 14.293 4.58691 12.053 4.58691ZM0.0808309 4.82692V16H3.49366V4.82692H0.0808309Z"/>
+            </svg>
+            Solicitar via LinkedIn
+          </a>
+        )}
+      </div>
+      <button
+        id="request-modal-close"
+        class="mt-4 w-full cursor-pointer text-center text-sm text-fg-neutral-subtle hover:text-fg-neutral"
+      >
+        Cancelar
+      </button>
+    </div>
+  </div>
+
+  <script>
+    // ── Helpers ──────────────────────────────────────────────────────
+    async function sha256(message: string): Promise<string> {
+      const encoder = new TextEncoder();
+      const data = encoder.encode(message);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    const OPEN_LOCK = `<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg>`;
+
+    // Estado da modal de senha (não depende de elementos DOM)
+    let pendingSlug = '';
+    let pendingHash = '';
+    let pendingUrl = '';
+
+    // ── Funções que buscam elementos DOM no momento do uso ──────────
+    // Após ViewTransitions fazer swap, os elementos antigos são destruídos.
+    // Buscar pelo ID a cada chamada garante referência ao elemento atual.
+
+    function getModal() { return document.getElementById('password-modal'); }
+    function getRequestModal() { return document.getElementById('request-modal'); }
+    function getInput() { return document.getElementById('modal-password-input') as HTMLInputElement | null; }
+    function getError() { return document.getElementById('modal-password-error'); }
+
+    function openModal(slug: string, hash: string, url: string) {
+      pendingSlug = slug;
+      pendingHash = hash;
+      pendingUrl = url;
+      const modal = getModal();
+      const input = getInput();
+      const errorEl = getError();
+      if (!modal || !input) return;
+      input.value = '';
+      errorEl?.classList.add('hidden');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      input.focus();
+    }
+
+    function closeModal() {
+      const modal = getModal();
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function openRequestModal() {
+      const rm = getRequestModal();
+      if (!rm) return;
+      rm.classList.remove('hidden');
+      rm.classList.add('flex');
+    }
+
+    function closeRequestModal() {
+      const rm = getRequestModal();
+      if (!rm) return;
+      rm.classList.add('hidden');
+      rm.classList.remove('flex');
+    }
+
+    function updateUnlockedCards() {
+      document.querySelectorAll<HTMLElement>('[data-protected="true"]').forEach((card) => {
+        const slug = card.dataset.slug!;
+        const hash = card.dataset.passwordHash!;
+        const stored = localStorage.getItem(`project-${slug}-unlocked`);
+        if (!stored) return;
+        try {
+          const { hash: storedHash, at } = JSON.parse(stored);
+          const expired = Date.now() - at > 20 * 60 * 1000;
+          if (expired || storedHash !== hash) return;
+
+          const badge = card.querySelector('[data-protection-badge]');
+          if (badge) badge.innerHTML = `${OPEN_LOCK} Liberado`;
+
+          const requestBtn = card.querySelector<HTMLElement>('[data-action="request-password"]');
+          if (requestBtn) requestBtn.style.display = 'none';
+        } catch { /* ignore */ }
+      });
+    }
+
+    // ── Listeners no document (registrados uma única vez) ───────────
+    // Estes sobrevivem a ViewTransitions porque estão no document,
+    // não em elementos que são destruídos pelo swap.
+
+    let listenersRegistered = false;
+    if (!listenersRegistered) {
+      listenersRegistered = true;
+
+      // Interceptar cliques em projetos protegidos ANTES do ViewTransitions.
+      // Capture phase roda antes do listener do Astro ClientRouter (bubbling),
+      // que chamaria navigate() e faria swap do DOM antes de abrirmos a modal.
+      document.addEventListener('click', (e) => {
+        const card = (e.target as Element).closest<HTMLElement>('[data-protected="true"]');
+        if (!card) return;
+
+        // Botão "Pedir senha" — abre modal de solicitação
+        if ((e.target as Element).closest('[data-action="request-password"]')) {
+          e.preventDefault();
+          e.stopPropagation();
+          openRequestModal();
+          return;
+        }
+
+        // Botão "Ver projeto" — abre modal de senha (ou navega se desbloqueado)
+        const viewBtn = (e.target as Element).closest('[data-action="view-project"]');
+        if (!viewBtn) return; // Clique fora dos botões — ignora
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const slug = card.dataset.slug!;
+        const hash = card.dataset.passwordHash!;
+        const url = card.dataset.href!;
+
+        // Verificar se já desbloqueado e dentro do prazo
+        const stored = localStorage.getItem(`project-${slug}-unlocked`);
+        if (stored) {
+          try {
+            const { hash: storedHash, at } = JSON.parse(stored);
+            const expired = Date.now() - at > 20 * 60 * 1000;
+            if (!expired && storedHash === hash) {
+              window.location.href = url;
+              return;
+            }
+          } catch {
+            localStorage.removeItem(`project-${slug}-unlocked`);
+          }
+        }
+
+        openModal(slug, hash, url);
+      }, true); // ← capture phase
+
+      // Fechar modais com Escape
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          closeModal();
+          closeRequestModal();
+        }
+      });
+    }
+
+    // ── Listeners em elementos das modais ────────────────────────────
+    // Precisam ser re-atachados após cada swap do ViewTransitions,
+    // porque os elementos são destruídos e recriados.
+    document.addEventListener('astro:page-load', () => {
+      updateUnlockedCards();
+
+      const modal = getModal();
+      const requestModal = getRequestModal();
+
+      // Backdrop da modal de senha
+      modal?.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+
+      // Backdrop da modal de solicitação
+      requestModal?.addEventListener('click', (e) => {
+        if (e.target === requestModal) closeRequestModal();
+      });
+
+      // Botão cancelar da modal de senha
+      document.getElementById('modal-close')?.addEventListener('click', closeModal);
+
+      // Botão cancelar da modal de solicitação
+      document.getElementById('request-modal-close')?.addEventListener('click', closeRequestModal);
+
+      // Link "Não tem a senha?" dentro da modal de senha
+      document.getElementById('modal-request')?.addEventListener('click', () => {
+        closeModal();
+        openRequestModal();
+      });
+
+      // Submissão do formulário de senha
+      document.getElementById('modal-password-form')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const input = getInput();
+        if (!input) return;
+        const value = input.value.trim();
+        const hash = await sha256(value);
+
+        if (hash === pendingHash) {
+          localStorage.setItem(`project-${pendingSlug}-unlocked`, JSON.stringify({ hash, at: Date.now() }));
+          closeModal();
+          updateUnlockedCards();
+          window.location.href = pendingUrl;
+        } else {
+          getError()?.classList.remove('hidden');
+          input.select();
+        }
+      });
+    });
+  </script>
+</Layout>

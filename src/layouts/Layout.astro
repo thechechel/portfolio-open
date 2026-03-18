@@ -1,0 +1,45 @@
+---
+import { ViewTransitions } from 'astro:transitions';
+import '../styles/global.css';
+import TopBar from '../components/TopBar.astro';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+
+const { title, description = 'Portfólio profissional' } = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt-BR" class="flex min-h-screen w-full flex-row items-start justify-center bg-surface-neutral-subtle overscroll-none">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/favicon-v2.png" />
+    <meta name="generator" content={Astro.generator} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono&display=swap" rel="stylesheet" />
+    <title>{title}</title>
+    <script is:inline>
+      function applyTheme() {
+        const stored = localStorage.getItem('theme');
+        const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        if (stored === 'dark' || (!stored && prefersDark)) {
+          document.documentElement.classList.add('dark');
+        } else {
+          document.documentElement.classList.remove('dark');
+        }
+      }
+      applyTheme();
+      document.addEventListener('astro:after-swap', applyTheme);
+    </script>
+  </head>
+  <body class="min-h-screen w-fit bg-surface-neutral-subtle pt-[52px] text-fg-neutral antialiased font-sans overscroll-none">
+    <ViewTransitions />
+    <TopBar />
+    <slot />
+  </body>
+</html>

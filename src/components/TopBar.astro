@@ -1,0 +1,75 @@
+---
+// Fixed top bar with centered tagline and dark/light mode toggle
+---
+
+<header
+  class="fixed top-0 left-0 right-0 z-50 flex items-center justify-between gap-[10px] border-b border-edge-neutral bg-surface-neutral px-6 py-4"
+>
+  <!-- Spacer para balancear o toggle -->
+  <div class="w-[50px] shrink-0" aria-hidden="true"></div>
+
+  <!-- Texto centralizado -->
+  <p class="min-w-0 flex-1 text-center font-mono text-sm text-fg-neutral-subtlest">
+    <span>Portfolio Template — Astro + Keystatic + Tailwind CSS v4</span>
+  </p>
+
+  <!-- Toggle dark/light -->
+  <div
+    class="flex w-[50px] shrink-0 items-center justify-end gap-[10px]"
+    role="group"
+    aria-label="Alternar tema"
+  >
+    <button
+      id="top-bar-btn-dark"
+      type="button"
+      class="flex size-[20px] items-center justify-center rounded-full text-sm transition-colors"
+      aria-label="Modo escuro"
+      title="Modo escuro"
+    >🌚</button>
+    <button
+      id="top-bar-btn-light"
+      type="button"
+      class="flex size-[20px] items-center justify-center rounded-full text-sm transition-colors"
+      aria-label="Modo claro"
+      title="Modo claro"
+    >🌞</button>
+  </div>
+</header>
+
+<style>
+  /* Botão ativo recebe fundo que contrasta com o surface atual */
+  #top-bar-btn-dark.active,
+  #top-bar-btn-light.active {
+    background-color: var(--ds-surface-neutral-bold);
+  }
+</style>
+
+<script>
+  function initTopBar() {
+    const btnDark = document.getElementById('top-bar-btn-dark');
+    const btnLight = document.getElementById('top-bar-btn-light');
+    if (!btnDark || !btnLight) return;
+
+    function updateActive() {
+      const isDark = document.documentElement.classList.contains('dark');
+      btnDark.classList.toggle('active', isDark);
+      btnLight.classList.toggle('active', !isDark);
+    }
+
+    btnDark.addEventListener('click', () => {
+      document.documentElement.classList.add('dark');
+      localStorage.setItem('theme', 'dark');
+      updateActive();
+    });
+
+    btnLight.addEventListener('click', () => {
+      document.documentElement.classList.remove('dark');
+      localStorage.setItem('theme', 'light');
+      updateActive();
+    });
+
+    updateActive();
+  }
+
+  document.addEventListener('astro:page-load', initTopBar);
+</script>

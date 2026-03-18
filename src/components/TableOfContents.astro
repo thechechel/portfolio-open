@@ -1,0 +1,103 @@
+---
+/**
+ * TableOfContents — índice lateral de navegação do projeto
+ *
+ * Rastreia a seção ativa via IntersectionObserver + scroll RAF.
+ * Fica oculto quando o projeto está protegido por senha (revelado via JS ao desbloquear).
+ */
+
+interface Heading {
+  slug: string
+  text: string
+  depth: number
+}
+
+interface Props {
+  headings: Heading[]
+  /** Oculta o TOC até a senha ser inserida */
+  isProtected?: boolean
+}
+
+const { headings, isProtected = false } = Astro.props
+
+if (headings.length === 0) return
+
+const tocSlugs = headings.map((h) => h.slug)
+---
+
+<div id="toc-card" class:list={['rounded-xl bg-surface-neutral p-6', { hidden: isProtected }]}>
+  <nav class="flex flex-col gap-1 text-sm leading-5" id="project-toc">
+    {headings.map((heading, i) => (
+      <a
+        href={`#${heading.slug}`}
+        data-toc-slug={heading.slug}
+        data-toc-text={heading.text}
+        class="text-fg-neutral-subtle transition-colors hover:text-fg-neutral data-[active=true]:font-bold data-[active=true]:text-fg-accent"
+        data-active={i === 0 ? 'true' : 'false'}
+      >
+        {i === 0 ? `→ ${heading.text}` : heading.text}
+      </a>
+    ))}
+  </nav>
+</div>
+
+<script define:vars={{ tocSlugs }}>
+  const TRIGGER_RATIO = 1 / 3
+
+  const nav = document.getElementById('project-toc')
+  if (!nav) return
+
+  const links = nav.querySelectorAll('[data-toc-slug]')
+  const headings = tocSlugs
+    .map((slug) => document.getElementById(slug))
+    .filter(Boolean)
+
+  if (headings.length === 0) return
+
+  function updateActiveSection() {
+    const triggerY = window.innerHeight * TRIGGER_RATIO
+
+    let active = null
+    let closestTop = -Infinity
+    for (const h of headings) {
+      const top = h.getBoundingClientRect().top
+      if (top <= triggerY && top > closestTop) {
+        closestTop = top
+        active = h
+      }
+    }
+    if (!active) active = headings[0]
+
+    const activeSlug = active?.id
+    links.forEach((link) => {
+      const isActive = link.dataset.tocSlug === activeSlug
+      link.setAttribute('data-active', isActive ? 'true' : 'false')
+      link.textContent = isActive
+        ? `→ ${link.dataset.tocText}`
+        : link.dataset.tocText
+    })
+  }
+
+  const observer = new IntersectionObserver(() => updateActiveSection(), {
+    root: null,
+    rootMargin: `0px 0px ${-(1 - TRIGGER_RATIO) * 100}% 0px`,
+    threshold: 0,
+  })
+
+  headings.forEach((h) => observer.observe(h))
+
+  let rafId = 0
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (rafId) cancelAnimationFrame(rafId)
+      rafId = requestAnimationFrame(() => {
+        updateActiveSection()
+        rafId = 0
+      })
+    },
+    { passive: true }
+  )
+
+  updateActiveSection()
+</script>

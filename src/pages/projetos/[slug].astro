@@ -1,0 +1,170 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection, render } from 'astro:content';
+import Button from '../../components/Button.astro';
+import TableOfContents from '../../components/TableOfContents.astro';
+
+export async function getStaticPaths() {
+  const projects = await getCollection('projects');
+  return projects.map((project) => {
+    const slug = project.id.replace(/\/index$/, '') || project.id;
+    return {
+      params: { slug },
+      props: { project },
+    };
+  });
+}
+
+const { project } = Astro.props;
+const { Content, headings } = await render(project);
+const tocHeadings = (headings ?? []).filter((h) => h.depth <= 2);
+
+// Password protection
+const isProtected = !!project.data.password?.trim();
+const projectSlug = Astro.params.slug;
+let passwordHash = '';
+
+if (isProtected) {
+  const plainPassword = project.data.password!;
+  const encoder = new TextEncoder();
+  const data = encoder.encode(plainPassword);
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  passwordHash = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+---
+
+<Layout
+  title={project.data.title}
+  description={project.data.excerpt}
+>
+  <main class="min-h-screen bg-surface-neutral-subtle px-6 pt-6 pb-12">
+    <div class="mx-auto flex max-w-[1160px] items-start gap-4">
+
+      <!-- Sidebar -->
+      <aside class="sticky top-[76px] hidden max-h-[calc(100vh-76px)] w-[320px] shrink-0 flex-col gap-4 overflow-y-auto py-0 lg:flex">
+        <!-- Project summary card -->
+        <div class="rounded-xl bg-surface-neutral p-6">
+          <Button variant="ghost" href="/">
+            <svg slot="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 15l-5-5 5-5"/>
+            </svg>
+            Back
+          </Button>
+          <h1 class="mt-4 text-base font-bold leading-6 text-fg-neutral">
+            {project.data.title}
+          </h1>
+          {project.data.excerpt && (
+            <p class="mt-4 text-sm leading-5 text-fg-neutral-subtle">
+              {project.data.excerpt}
+            </p>
+          )}
+        </div>
+
+        <!-- Table of contents (hidden when locked) -->
+        {tocHeadings.length > 0 && (
+          <TableOfContents headings={tocHeadings} isProtected={isProtected} />
+        )}
+      </aside>
+
+      <!-- Main content -->
+      <article class="min-w-0 flex-1">
+        <div class="rounded-xl bg-surface-neutral p-6">
+
+          <!-- Featured image -->
+          {project.data.featuredImage && (
+            <img
+              src={project.data.featuredImage}
+              alt={project.data.title}
+              class="w-full rounded-2xl border border-edge-neutral-bold"
+            />
+          )}
+
+          <!-- Mobile back + title -->
+          <div class="mt-6 lg:hidden">
+            <Button variant="ghost" href="/">
+              <svg slot="icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 15l-5-5 5-5"/>
+              </svg>
+              Back
+            </Button>
+            <h1 class="mt-4 text-xl font-bold leading-7 text-fg-neutral">
+              {project.data.title}
+            </h1>
+            {project.data.excerpt && (
+              <p class="mt-2 text-sm leading-5 text-fg-neutral-subtle">
+                {project.data.excerpt}
+              </p>
+            )}
+          </div>
+
+          <!-- Content (protegido é desbloqueado via modal na home) -->
+          <div id="protected-content" class={isProtected ? 'hidden' : ''}>
+            <div class="prose-project mt-10">
+              <Content />
+            </div>
+
+            {project.data.attachments && project.data.attachments.length > 0 && (
+              <aside class="mt-10 rounded-lg border border-edge-neutral bg-surface-neutral-subtle p-6">
+                <h2 class="mb-4 text-base font-bold text-fg-neutral">Anexos</h2>
+                <ul class="flex flex-col gap-2">
+                  {project.data.attachments.map((path) => {
+                    const filename = path.split('/').pop() || path;
+                    return (
+                      <li>
+                        <a
+                          href={path}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          class="flex items-center gap-2 text-sm text-fg-link hover:underline"
+                        >
+                          {filename}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </aside>
+            )}
+          </div>
+        </div>
+      </article>
+    </div>
+  </main>
+
+  {isProtected && (
+    <script define:vars={{ passwordHash, projectSlug }}>
+      const STORAGE_KEY = `project-${projectSlug}-unlocked`;
+      const SESSION_MINUTES = 20;
+
+      function unlock() {
+        document.getElementById('protected-content')?.classList.remove('hidden');
+        const tocCard = document.getElementById('toc-card');
+        if (tocCard) tocCard.classList.remove('hidden');
+        window.dispatchEvent(new Event('scroll'));
+      }
+
+      function init() {
+        const stored = localStorage.getItem(STORAGE_KEY);
+        if (stored) {
+          try {
+            const { hash, at } = JSON.parse(stored);
+            const expired = Date.now() - at > SESSION_MINUTES * 60 * 1000;
+            if (!expired && hash === passwordHash) {
+              unlock();
+              return;
+            }
+            localStorage.removeItem(STORAGE_KEY);
+          } catch {
+            localStorage.removeItem(STORAGE_KEY);
+          }
+        }
+        // Acesso direto sem senha válida: volta para home onde fica o modal
+        window.location.replace('/');
+      }
+
+      document.addEventListener('astro:page-load', init);
+    </script>
+  )}
+
+</Layout>
